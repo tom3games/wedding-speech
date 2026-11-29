@@ -20,13 +20,13 @@
 [hidden]{display:none!important}
 :root{--ivory:#f7f0e3;--paper:#fbf8f1;--gold:#b8955a;--gold2:#e2c88f;--ink:#23304d;--dark:#1b1410;--rose:#b4545e;--sans:"Zen Kaku Gothic New",system-ui,sans-serif;--min:"Shippori Mincho B1",serif;--hand:"Klee One",serif}
 *{box-sizing:border-box;margin:0;padding:0}
-html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--dark)}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--sans);color:#fff;overflow:hidden;height:100svh;background:var(--dark)}
+html{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--dark)}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--sans);color:#fff;overflow:hidden;height:100%;background:var(--dark)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 canvas{touch-action:manipulation}
-.view{position:fixed;inset:0;height:100svh;overflow:hidden}
+.view{position:fixed;inset:0;overflow:hidden}
 #vPlay{pointer-events:none}#vPlay #paper{pointer-events:auto}
-#cv{position:fixed;inset:0;width:100vw;height:100svh;display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 /* ロード画面: 封筒に招待状が差し込まれていく */
 #loading{position:fixed;inset:0;z-index:90;background:#1b1410;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .35s}
@@ -194,7 +194,7 @@ canvas{touch-action:manipulation}
 <script src="sound.js?v=7"></script>
 <script src="data.js?v=7"></script>
 <script src="speech.js?v=7"></script>
-<script type="module" src="game.js?v=10"></script>
+<script type="module" src="game.js?v=11"></script>
 <script src="support.js?v=10" data-ja="ご祝儀" data-en="a wedding gift"></script>
 </body>
 </html>
