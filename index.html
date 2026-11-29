@@ -50,9 +50,12 @@ canvas{touch-action:manipulation}
 .card h1 em{display:block;font-style:normal;font-size:.62em;letter-spacing:.2em;color:var(--rose)}
 .card .sub{font-family:var(--hand);font-size:15px;color:#6a5440}
 .tBottom{display:flex;flex-direction:column;align-items:center;gap:10px}
-#bStart{width:min(80vw,320px);min-height:56px;border-radius:6px;background:linear-gradient(#e9d3a0,#c49c5c);color:#2a1b0c;font-family:var(--min);font-weight:800;font-size:19px;letter-spacing:.12em;box-shadow:0 5px 0 #7a5a2c,0 10px 22px rgba(0,0,0,.4)}
+.stRow{display:flex;gap:12px;align-items:center;width:min(92vw,360px)}
+#bStart{flex:1;min-width:0;min-height:56px;border-radius:6px;background:linear-gradient(#e9d3a0,#c49c5c);color:#2a1b0c;font-family:var(--min);font-weight:800;font-size:19px;letter-spacing:.12em;box-shadow:0 5px 0 #7a5a2c,0 10px 22px rgba(0,0,0,.4)}
 #bStart:active{transform:translateY(3px);box-shadow:0 2px 0 #7a5a2c}
-#bHow{min-height:40px;padding:0 18px;color:#f3e6cc;font-size:14px;text-decoration:none;border-bottom:1px solid rgba(243,230,204,.5)}
+#bHow{flex:none;width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;border:2px solid rgba(243,230,204,.75);background:rgba(20,14,10,.55);color:#f3e6cc;font-family:var(--min);font-weight:800;font-size:24px}
+/* 背の低い画面（X のアプリの中など）: スタート画面の広告の場所を空ける */
+@media (max-height:720px){#vTitle{padding-top:calc(56px + env(safe-area-inset-top))}.card{padding:14px 16px 14px}.card h1{font-size:clamp(24px,7.4vw,32px);margin:6px 0 4px}.card .sub{font-size:14px}#bStart{min-height:52px;font-size:18px}#bHow{width:48px;height:48px;min-height:48px;font-size:22px}}
 
 /* 遊び */
 #me{position:fixed;left:-6vw;width:min(58vw,300px);pointer-events:none;z-index:5;filter:brightness(.82) contrast(1.05)}
@@ -135,7 +138,7 @@ canvas{touch-action:manipulation}
 
 <main id="vTitle" class="view">
   <div class="card"><div class="ser" id="tSeries"></div><h1 id="tTitle"></h1><p class="sub" id="tSub"></p></div>
-  <div class="tBottom"><button id="bStart"></button><button id="bHow"></button></div>
+  <div class="tBottom"><div class="stRow"><button id="bStart"></button><button id="bHow" class="qBtn" aria-label="遊び方">?</button></div></div>
 </main>
 
 <main id="vPlay" class="view" hidden>
@@ -191,7 +194,7 @@ canvas{touch-action:manipulation}
 <script src="sound.js?v=7"></script>
 <script src="data.js?v=7"></script>
 <script src="speech.js?v=7"></script>
-<script type="module" src="game.js?v=9"></script>
+<script type="module" src="game.js?v=10"></script>
 <script src="support.js?v=10" data-ja="ご祝儀" data-en="a wedding gift"></script>
 </body>
 </html>

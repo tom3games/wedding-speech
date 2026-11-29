@@ -723,7 +723,7 @@ function buildHow() { const u = L(); $('#howBody').innerHTML = `<h2>${u.howto}</
 function applyLang() {
   const u = L(); document.documentElement.lang = lang; document.title = lang === 'ja' ? '結婚式の友人スピーチ（原稿が飛んだ）' : 'Best Man, No Notes'
   $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = lang === 'ja' ? '結婚式の<br>友人スピーチ<em>原稿が飛んだ</em>' : 'BEST MAN,<br>NO NOTES<em>wedding toast</em>'
-  $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').textContent = u.howto; $('#howBtn').textContent = u.close; $('#loadT').textContent = u.load
+  $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').setAttribute('aria-label', u.howto); $('#howBtn').textContent = u.close; $('#loadT').textContent = u.load
   $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'
   $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bTitle').setAttribute('aria-label', u.toTitle); $('#bPost').setAttribute('aria-label', u.post); $('#bAgain').textContent = u.again;
   buildHow()
