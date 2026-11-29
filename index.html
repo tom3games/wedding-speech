@@ -38,6 +38,8 @@ canvas{touch-action:manipulation}
 #corner{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;z-index:40;display:flex;gap:6px}
 #corner button{min-width:40px;height:40px;border-radius:20px;background:rgba(20,14,10,.55);color:#f3e6cc;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 10px}
 #corner svg{width:20px;height:20px;fill:#f3e6cc}
+.homeBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:40;width:40px;height:40px;border-radius:20px;background:rgba(20,14,10,.55);display:flex;align-items:center;justify-content:center}
+.homeBtn svg{width:22px;height:22px;fill:#f3e6cc}
 
 /* タイトル: 招待状のカード */
 #vTitle{display:flex;flex-direction:column;justify-content:space-between;padding:calc(64px + env(safe-area-inset-top)) 18px calc(20px + calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)))}
@@ -78,7 +80,7 @@ canvas{touch-action:manipulation}
 #paper.blank .ln{color:transparent}
 
 /* 結果: お礼状 */
-#vEnd{display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)));gap:8px;background:radial-gradient(ellipse at 50% 20%,#3a2a1e,#140e0a)}
+#vEnd{display:flex;flex-direction:column;align-items:center;padding:calc(52px + env(safe-area-inset-top)) 12px calc(10px + calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)));gap:8px;background:radial-gradient(ellipse at 50% 20%,#3a2a1e,#140e0a)}
 #letterBox{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 #letter{display:block;box-shadow:0 14px 30px rgba(0,0,0,.5)}
 .endBtns{width:min(100%,420px);display:flex;flex-direction:column;gap:6px}
@@ -147,9 +149,9 @@ canvas{touch-action:manipulation}
 <main id="vEnd" class="view" hidden>
   <div id="letterBox"><canvas id="letter" width="1080" height="1350"></canvas></div>
   <div class="endBtns">
-    <div class="row"><button id="bSave"></button><button id="bPost"></button></div>
-    <div class="row"><button id="bAgain"></button><button id="bTitle"></button></div>
+    <div class="row"><button id="bAgain"></button><button id="bPost"></button></div>
   </div>
+  <button id="bTitle" class="homeBtn" aria-label="タイトルへ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
 </main>
 
 <div class="ovl" id="say" hidden><img id="sayImg" alt=""><div id="sayBox"><b id="sayNm"></b><p id="sayLine"></p><div id="sayBtns"><button id="bSaySkip"></button><button id="bSayNext"></button></div></div></div>
@@ -186,7 +188,7 @@ canvas{touch-action:manipulation}
 <script src="sound.js?v=7"></script>
 <script src="data.js?v=7"></script>
 <script src="speech.js?v=7"></script>
-<script type="module" src="game.js?v=7"></script>
+<script type="module" src="game.js?v=8"></script>
 <script src="support.js?v=10" data-ja="ご祝儀" data-en="a wedding gift"></script>
 </body>
 </html>

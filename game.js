@@ -321,7 +321,7 @@ function result() {
   const run = G.run
   G.result = { rk: rankOf(), score: score(), laugh: run.laugh, tear: run.tear, jiko: run.jiko, stage: 0 }
   show('vEnd'); fitLetter()
-  for (const id of ['#bAgain', '#bSave', '#bPost']) $(id).disabled = true
+  for (const id of ['#bAgain', '#bPost']) $(id).disabled = true
   drawLetter()
   const id = (G.resId = (G.resId || 0) + 1), at = [0.6, 1.2, 1.8]
   at.forEach((d, i) => later(d, () => { if (G.resId !== id) return; G.result.stage = i + 1; drawLetter(); Sfx('paper') }))
@@ -330,7 +330,7 @@ function result() {
     if (G.resId !== id) return
     G.result.stage = 4; drawLetter(); Sfx('stamp')
     const rk = G.result.rk; Sfx(rk === 'legend' || rk === 'great' ? 'win' : rk === 'ok' ? 'win2' : 'lose'); if (rk === 'legend' || rk === 'great') Sfx('finale')
-    for (const b of ['#bAgain', '#bSave', '#bPost']) $(b).disabled = false
+    for (const b of ['#bAgain', '#bPost']) $(b).disabled = false
   })
 }
 function fitLetter() {
@@ -725,7 +725,7 @@ function applyLang() {
   $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = lang === 'ja' ? '結婚式の<br>友人スピーチ<em>原稿が飛んだ</em>' : 'BEST MAN,<br>NO NOTES<em>wedding toast</em>'
   $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').textContent = u.howto; $('#howBtn').textContent = u.close; $('#loadT').textContent = u.load
   $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'
-  $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bSave').textContent = u.save; $('#bPost').textContent = u.post; $('#bAgain').textContent = u.again; $('#bTitle').textContent = u.toTitle
+  $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bTitle').setAttribute('aria-label', u.toTitle); $('#bPost').textContent = u.post; $('#bAgain').textContent = u.again;
   buildHow()
   for (const k of Object.keys(tables)) { const card = tables[k].userData.card; if (card && T.GUESTS[k]) { card.material.map = textTex(tx(T.GUESTS[k].table), { size: lang === 'ja' ? 84 : 40 }); card.material.needsUpdate = true } }
   if (G.mode === 'intro') sayLine()
@@ -744,7 +744,6 @@ function bind() {
   on('#bStop', () => result())
   on('#bAgain', () => { Sfx('tap'); startRun() })
   on('#bTitle', () => { G.gen++; G.mode = 'title'; G.run = null; G.result = null; hideAll(); aim('wide'); show('vTitle') })
-  on('#bSave', () => { window.TM && TM.share('save'); $('#letter').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'wedding-speech.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }) })
   on('#bPost', () => {
     window.TM && TM.share('x'); const u = L(), r = G.result
     const text = u.shareText(u.rankName[r.rk], r.laugh, r.tear, r.jiko)
