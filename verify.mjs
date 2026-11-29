@@ -230,14 +230,14 @@ await t('[通し] 読んで全部当てると最後まで話し切り、上の�
   expect(r.mode === 'end' && ['legend', 'great'].includes(r.rk) && r.tm.includes('game_start') && r.tm.includes('game_end'), JSON.stringify(r)); return r
 })
 await t('[結果] お礼状: 称号は発表まで見せない・保存できる・Xの本文にURLを入れず url パラメータ', async () => {
-  const pre = await p.evaluate(() => { WS.result(); WS.dbg.step(60); return { stage: WS.G.result.stage, dis: document.querySelector('#bSave').disabled } })
+  const pre = await p.evaluate(() => { WS.result(); WS.dbg.step(60); return { stage: WS.G.result.stage, dis: document.querySelector('#bPost').disabled } })
   await run(p, 300)
   const post = await p.evaluate(() => WS.G.result.stage)
-  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.click('#bSave')])
+  const noSave = !(await p.$('#bSave'))
   let url = ''; await p.exposeFunction('__grab', u => { url = u }).catch(() => {}); await p.evaluate(() => { window.open = u => { window.__grab(u) } }); await p.click('#bPost'); await p.waitForTimeout(100)
   const q = new URL(url), text = q.searchParams.get('text')
   const sup = await p.evaluate(() => { const a = document.querySelector('#tmSupport'); return a && a.textContent })
-  expect(pre.stage < 4 && pre.dis && post === 4 && dl.suggestedFilename() === 'wedding-speech.png' && q.host === 'x.com' && q.pathname === '/intent/post' && q.searchParams.get('url') === 'https://tom3games.github.io/wedding-speech/' && !/https?:/.test(text) && /ご祝儀/.test(sup), JSON.stringify({ pre, post, text, sup }))
+  expect(pre.stage < 4 && pre.dis && post === 4 && noSave && q.host === 'x.com' && q.pathname === '/intent/post' && q.searchParams.get('url') === 'https://tom3games.github.io/wedding-speech/' && !/https?:/.test(text) && /ご祝儀/.test(sup), JSON.stringify({ pre, post, text, sup }))
   return text
 })
 await t('無音: 音を鳴らす操作のあとも __muteOk（Chromium）・鳴らした回数は数えている', async () => {

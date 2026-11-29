@@ -725,7 +725,7 @@ function applyLang() {
   $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = lang === 'ja' ? '結婚式の<br>友人スピーチ<em>原稿が飛んだ</em>' : 'BEST MAN,<br>NO NOTES<em>wedding toast</em>'
   $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').textContent = u.howto; $('#howBtn').textContent = u.close; $('#loadT').textContent = u.load
   $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'
-  $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bTitle').setAttribute('aria-label', u.toTitle); $('#bPost').textContent = u.post; $('#bAgain').textContent = u.again;
+  $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bTitle').setAttribute('aria-label', u.toTitle); $('#bPost').setAttribute('aria-label', u.post); $('#bAgain').textContent = u.again;
   buildHow()
   for (const k of Object.keys(tables)) { const card = tables[k].userData.card; if (card && T.GUESTS[k]) { card.material.map = textTex(tx(T.GUESTS[k].table), { size: lang === 'ja' ? 84 : 40 }); card.material.needsUpdate = true } }
   if (G.mode === 'intro') sayLine()

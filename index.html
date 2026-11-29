@@ -87,6 +87,9 @@ canvas{touch-action:manipulation}
 .row{display:flex;gap:6px}
 .row button{flex:1;min-height:44px;border-radius:6px;background:rgba(255,248,232,.1);border:1px solid rgba(226,200,143,.45);color:#f6e9cf;font-weight:700;font-size:14px}
 .row button:disabled{opacity:.4}
+.row #bAgain,.row #bPost{min-height:50px}
+#bPost{flex:none;width:50px;padding:0;display:flex;align-items:center;justify-content:center}
+#bPost svg{width:22px;height:22px;fill:#f6e9cf}
 #bAgain{background:linear-gradient(#e9d3a0,#c49c5c);color:#2a1b0c;border:0;font-family:var(--min);font-weight:800;font-size:16px}
 
 /* 重ねる画面 */
@@ -149,7 +152,7 @@ canvas{touch-action:manipulation}
 <main id="vEnd" class="view" hidden>
   <div id="letterBox"><canvas id="letter" width="1080" height="1350"></canvas></div>
   <div class="endBtns">
-    <div class="row"><button id="bAgain"></button><button id="bPost"></button></div>
+    <div class="row"><button id="bAgain"></button><button id="bPost" aria-label="Xでポスト"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg></button></div>
   </div>
   <button id="bTitle" class="homeBtn" aria-label="タイトルへ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
 </main>
@@ -188,7 +191,7 @@ canvas{touch-action:manipulation}
 <script src="sound.js?v=7"></script>
 <script src="data.js?v=7"></script>
 <script src="speech.js?v=7"></script>
-<script type="module" src="game.js?v=8"></script>
+<script type="module" src="game.js?v=9"></script>
 <script src="support.js?v=10" data-ja="ご祝儀" data-en="a wedding gift"></script>
 </body>
 </html>
