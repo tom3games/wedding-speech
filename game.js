@@ -2,18 +2,34 @@
 // 1プレイ = スピーチ8段。段ごとに目が合った卓の人がいて、その人の本音（くじ）に合う一文を3択から選ぶ
 // 台詞は卓に関係なく共通。当たりは卓の物としぐさで読む。新郎の黒歴史は罠（1回目は新郎が目で止め、2回目で司会が割って入る）
 // 描画は three.js（会場・卓・切り抜きの人物）、時間は固定60Hz（performance.now で数える）
-import * as THREE from './vendor/three.module.min.js?v=7'
-import { setupLook } from './look.js?v=7'
+import * as THREE from './vendor/three.module.min.js?v=12'
+import { setupLook } from './look.js?v=12'
 window.__jsUp = true
 const D = window.WD, T = window.WT
 const $ = s => document.querySelector(s)
 const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
-let lang = store.get('ws_lang') || ((navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en')
+// 言語: ?lang=ko などで固定して開ける（韓国語のリンクを人に渡す用）。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）
+const LANGS = ['ja', 'en', 'ko'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+const qLang = (new URLSearchParams(location.search).get('lang') || '').slice(0, 2)
+let lang = LANGS.includes(qLang) ? qLang : (LANGS.includes(store.get('ws_lang')) ? store.get('ws_lang') : (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')(navigator.language || 'ja'))
 const L = () => D.UI[lang]
-const tx = o => (o ? (o[lang] ?? o.ja) : '')
+// 韓国語は ko.js の辞書（日本語の文がキー）。訳が無い文は英語で出す
+const tx = o => (o ? (lang === 'ko' ? (window.WSKO[o.ja] ?? o.en ?? o.ja) : (o[lang] ?? o.ja)) : '')
+const S3 = (ja, en, ko) => lang === 'ja' ? ja : lang === 'ko' ? ko : en
+// 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('bLang'); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (!open) return; const r = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; let top = r.bottom + 6; if (top + mh > innerHeight - 4) top = Math.max(4, r.top - mh - 6); m.style.top = Math.round(top) + 'px'; if (r.right - mw < 4) { m.style.left = Math.round(Math.max(4, r.left)) + 'px'; m.style.right = 'auto' } else { m.style.right = Math.max(4, Math.round(innerWidth - r.right)) + 'px'; m.style.left = 'auto' } }
+function langButton() { document.getElementById('bLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+function bindLangMenu(pick) {
+  document.getElementById('bLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+  const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+}
+
 const len = s => [...s].length
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
-const V = '?v=7'
+const V = '?v=12'
 
 // ---------- 釣り合いの数字（sim.mjs で確かめる）
 // 一文の制限時間 = 読む時間（2.5秒 + 頭の中の一言1字0.12秒 + 3択1字0.06秒）を 10〜12秒に収めたもの。最初の一文は14秒、初めての1回は+2秒
@@ -294,7 +310,7 @@ function forcedEnd(kind) {
   later(kind === 'jiko' ? 1.2 : 0.2, () => {
     hideBubble()
     $('#stopLine').textContent = kind === 'jiko' ? u.mcCut : u.mcMute
-    const st = $('#stopStamp'); st.textContent = kind === 'jiko' ? (lang === 'ja' ? '式、中断' : 'HALTED') : (lang === 'ja' ? 'マイク没収' : 'MIC TAKEN'); st.classList.remove('in')
+    const st = $('#stopStamp'); st.textContent = kind === 'jiko' ? S3('式、中断', 'HALTED', '식 중단') : S3('マイク没収', 'MIC TAKEN', '마이크 압수'); st.classList.remove('in')
     $('#bStop').textContent = u.result; $('#bStop').hidden = true; $('#stopper').hidden = false
     later(1.3, () => { st.classList.add('in'); Sfx('stamp') })
     later(2.0, () => { $('#bStop').hidden = false })
@@ -341,7 +357,7 @@ function fitText(x, s, max, size, font) { let f = size; do { x.font = font.repla
 function drawLetter() {
   const d = G.result; if (!d) return
   const c = $('#letter'), x = c.getContext('2d'), u = L(), W = 1080, H = 1350
-  const MIN = '"Shippori Mincho B1", serif', HAND = '"Klee One", serif'
+  const MIN = '"Shippori Mincho B1", "Nanum Myeongjo", "AppleMyungjo", serif', HAND = '"Klee One", "Nanum Myeongjo", "AppleMyungjo", serif'
   x.save(); x.clearRect(0, 0, W, H)
   // 紙
   x.fillStyle = '#f8f2e6'; x.fillRect(0, 0, W, H)
@@ -349,7 +365,7 @@ function drawLetter() {
   x.strokeStyle = '#b8955a'; x.lineWidth = 3; x.strokeRect(36, 36, W - 72, H - 72); x.lineWidth = 1.5; x.strokeRect(50, 50, W - 100, H - 100)
   // 見出し
   x.fillStyle = '#3a2a1a'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'
-  x.font = `800 ${lang === 'ja' ? 76 : 64}px ${MIN}`; x.fillText(u.letterHead, W / 2, 150)
+  x.font = `800 ${lang === 'en' ? 64 : 76}px ${MIN}`; x.fillText(u.letterHead, W / 2, 150)
   // 写真（会場の一枚）。少し傾けて貼る
   if (G.snap) {
     x.save(); x.translate(W / 2, 430); x.rotate(-0.025)
@@ -376,11 +392,11 @@ function drawLetter() {
   if (d.stage >= 4) {
     const name = u.rankName[d.rk], red = '#c8271f'
     x.save(); x.translate(W / 2, 1150); x.rotate(-0.06)
-    const fs = fitText(x, name, 720, lang === 'ja' ? 104 : 70, `800 #px ${MIN}`), tw = x.measureText(name).width
+    const fs = fitText(x, name, 720, S3(104, 70, 84), `800 #px ${MIN}`), tw = x.measureText(name).width
     x.strokeStyle = red; x.lineWidth = 7; x.strokeRect(-tw / 2 - 30, -fs * 0.9, tw + 60, fs * 1.3)
     x.fillStyle = red; x.textAlign = 'center'; x.fillText(name, 0, fs * 0.13)
     x.restore()
-    x.textAlign = 'left'; x.fillStyle = '#23304d'; const q = lang === 'ja' ? `新郎「${u.groom[d.rk]}」` : `Groom: "${u.groom[d.rk]}"`
+    x.textAlign = 'left'; x.fillStyle = '#23304d'; const q = S3(`新郎「${u.groom[d.rk]}」`, `Groom: "${u.groom[d.rk]}"`, `신랑 “${u.groom[d.rk]}”`)
     const qf = fitText(x, q, W - 240, 36, `600 #px ${HAND}`); x.fillText(q, 120, 1252)
     x.textAlign = 'right'; x.fillStyle = '#6a5440'; x.font = `600 28px ${MIN}`; x.fillText(u.from, W - 150, 1290)
   } else {
@@ -429,7 +445,7 @@ function carpetTex() {
 function textTex(s, o = {}) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d')
   x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, 256, 160); x.strokeStyle = '#b8955a'; x.lineWidth = 6; x.strokeRect(8, 8, 240, 144)
-  x.fillStyle = '#3a2a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${o.size || 84}px "Shippori Mincho B1", serif`; x.fillText(s, 128, 84)
+  x.fillStyle = '#3a2a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${o.size || 84}px "Shippori Mincho B1", "Nanum Myeongjo", "AppleMyungjo", serif`; x.fillText(s, 128, 84)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
 }
 const M = {
@@ -721,13 +737,14 @@ function itemXY(n) { const it = itemMeshes.find(m => m.userData.item === n && m.
 function tapItem(n) { const it = itemMeshes.find(m => m.userData.item === n && m.userData.table === G.run.fk); if (!it) return null; it.getWorldPosition(proj); proj.y += 0.06; proj.project(camera); return tapAt((proj.x * 0.5 + 0.5) * VW, (-proj.y * 0.5 + 0.5) * VH) }
 function buildHow() { const u = L(); $('#howBody').innerHTML = `<h2>${u.howto}</h2>` + u.how.map(s => `<p>${s}</p>`).join('') + `<small>${u.legal}</small><a href="privacy.html">${u.privacy}</a>` }
 function applyLang() {
-  const u = L(); document.documentElement.lang = lang; document.title = lang === 'ja' ? '結婚式の友人スピーチ（原稿が飛んだ）' : 'Best Man, No Notes'
-  $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = lang === 'ja' ? '結婚式の<br>友人スピーチ<em>原稿が飛んだ</em>' : 'BEST MAN,<br>NO NOTES<em>wedding toast</em>'
+  const u = L(); document.documentElement.lang = lang; document.title = S3('結婚式の友人スピーチ（原稿が飛んだ）', 'Best Man, No Notes', '결혼식 친구 축사 (원고가 날아갔다)')
+  if (lang === 'ko' && document.fonts && document.fonts.load) ['800 30px "Nanum Myeongjo"', '700 30px "Gothic A1"'].forEach(f => document.fonts.load(f, '가').then(() => { if (G.mode === 'end' && G.result) drawLetter(); for (const k of Object.keys(tables)) { const card = tables[k].userData.card; if (card && T.GUESTS[k] && lang === 'ko') { card.material.map = textTex(tx(T.GUESTS[k].table), { size: len(tx(T.GUESTS[k].table)) > 1 ? 64 : 84 }); card.material.needsUpdate = true } } }).catch(() => {}))
+  $('#tSeries').textContent = u.series; $('#tTitle').innerHTML = S3('結婚式の<br>友人スピーチ<em>原稿が飛んだ</em>', 'BEST MAN,<br>NO NOTES<em>wedding toast</em>', '결혼식<br>친구 축사<em>원고가 날아갔다</em>')
   $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').setAttribute('aria-label', u.howto); $('#howBtn').textContent = u.close; $('#loadT').textContent = u.load
-  $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'
+  langButton()
   $('#bSayNext').textContent = u.next; $('#bSaySkip').textContent = u.skip; $('#bTitle').setAttribute('aria-label', u.toTitle); $('#bPost').setAttribute('aria-label', u.post); $('#bAgain').textContent = u.again;
   buildHow()
-  for (const k of Object.keys(tables)) { const card = tables[k].userData.card; if (card && T.GUESTS[k]) { card.material.map = textTex(tx(T.GUESTS[k].table), { size: lang === 'ja' ? 84 : 40 }); card.material.needsUpdate = true } }
+  for (const k of Object.keys(tables)) { const card = tables[k].userData.card; if (card && T.GUESTS[k]) { card.material.map = textTex(tx(T.GUESTS[k].table), { size: lang === 'en' ? 40 : len(tx(T.GUESTS[k].table)) > 1 && lang === 'ko' ? 64 : 84 }); card.material.needsUpdate = true } }
   if (G.mode === 'intro') sayLine()
   const run = G.run
   if (run && run.state === 'turn' && G.mode === 'play') present(true)
@@ -738,7 +755,7 @@ function bind() {
   const on = (id, fn) => $(id).addEventListener('click', e => { Snd.init(); fn(e) })
   on('#bStart', () => { Sfx('tap'); startRun() })
   on('#bHow', () => { $('#how').hidden = false }); on('#howBtn', () => { $('#how').hidden = true })
-  on('#bLang', () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('ws_lang', lang); applyLang() })
+  bindLangMenu(l => { lang = l; store.set('ws_lang', lang); applyLang() })
   on('#bMute', () => { Snd.setMute(!Snd.muted); muteIcon() })
   on('#bSayNext', introNext); on('#bSaySkip', introEnd)
   on('#bStop', () => result())

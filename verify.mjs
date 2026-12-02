@@ -14,6 +14,7 @@ let pass = 0, fail = 0
 const results = []
 async function t(name, fn) {
   if (process.env.ONLY && !name.includes(process.env.ONLY)) return
+  if (process.env.VPROG) console.error('> ' + name)
   try { const r = await fn(); if (r === false) throw new Error('false'); pass++; results.push(`ok   ${name}${r && r !== true ? '  ' + JSON.stringify(r) : ''}`) }
   catch (e) { fail++; results.push(`FAIL ${name}  ${e.message.split('\n')[0]}`) }
 }
@@ -69,7 +70,7 @@ async function walk(q, tag, name, shotPrefix) {
   await q.click('#bStart'); await q.evaluate(() => WS.dbg.pause(true)); await run(q, 20); await chk('intro')
   await q.click('#bSaySkip'); await toTurn(q); await run(q, 50); await chk('play')
   // 一番長い一文の並ぶ段でも紙に収まる
-  await q.evaluate(() => { const r = WS.G.run, all = WS.T.SECTIONS.flatMap(([, a]) => a), lg = document.documentElement.lang; const L = n => Math.max(...n.o.map(o => o.t[lg].length)); const node = all.reduce((a, n) => L(n) > L(a) ? n : a); const lens = o => o.t[lg].length; r.choices = [...node.o].sort((a, b) => lens(b) - lens(a)).slice(0, 3); r.nodes[r.step] = node; WS.setLang(lg) })
+  await q.evaluate(() => { const r = WS.G.run, all = WS.T.SECTIONS.flatMap(([, a]) => a), lg = document.documentElement.lang; const L = n => Math.max(...n.o.map(o => (lg === 'ko' ? window.WSKO[o.t.ja] : o.t[lg]).length)); const node = all.reduce((a, n) => L(n) > L(a) ? n : a); const lens = o => (lg === 'ko' ? window.WSKO[o.t.ja] : o.t[lg]).length; r.choices = [...node.o].sort((a, b) => lens(b) - lens(a)).slice(0, 3); r.nodes[r.step] = node; WS.setLang(lg) })
   await run(q, 2); await chk('longest')
   await q.evaluate(() => { const s = WS.state(); WS.tapItem(s.items[0]) }); await run(q, 2); await chk('item')
   await q.evaluate(() => { const s = WS.state(); WS.choose(s.grades.indexOf('H')) }); await run(q, 30); await chk('react')
@@ -255,6 +256,23 @@ await t('英語: 画面の文字が全部英語になる（タイトル・遊び
   await p.evaluate(() => WS.setLang('ja'))
   expect(!JP.test(a + b + c), (a + b + c).slice(0, 200)); return (a).slice(0, 90)
 })
+await t('韓国語の通し: タイトル・遊び方・遊ぶ画面・事件・お礼状・支援リンクにかな・漢字・「」が残らない', async () => {
+  const JP = /[ぁ-んァ-ヶ一-龠「」]/
+  await p.evaluate(() => WS.setLang('ko')); const t0 = await p.evaluate(() => [document.querySelector('#vTitle').innerText, document.querySelector('#howBody').textContent, document.title].join(' '))
+  await fresh(66); await toTalk(p)
+  const a = await p.evaluate(() => [document.querySelector('#bStart').textContent, ...[...document.querySelectorAll('#paper .ln')].map(b => b.textContent), WS.state().bubble, WS.state().clue].join(' '))
+  const it = await p.evaluate(() => { const s = WS.state(); WS.tapItem(s.items[0]); return WS.state().clue })
+  const evs = []; for (const [k, c] of [['dad', 'yes'], ['kid', 'pale'], ['knife', 'seen'], ['shout', 'frown'], ['exbf', 'froze'], ['howl', null]]) { await p.evaluate(([k, c]) => WS.forceEvent(k, c), [k, c]); await run(p, 40); evs.push(await p.evaluate(() => [...[...document.querySelectorAll('#paper .ln')].map(b => b.textContent), WS.state().bubble, WS.state().clue].join(' '))); await p.evaluate(() => { const s = WS.state(); if (s.ev && s.ev.kind === 'two') WS.choose(0); else WS.choose(0) }); await run(p, 400); await toTalk(p); await run(p, 40) }
+  await p.evaluate(() => WS.result()); await run(p, 300); await p.waitForTimeout(100)
+  const c = await p.evaluate(() => document.querySelector('#vEnd').innerText + ' ' + document.querySelector('#bLang').textContent)
+  await p.evaluate(() => WS.setLang('ja'))
+  const all = [t0, a, it, ...evs, c], bad = all.filter(x => JP.test(x)).map(x => (x.match(/.{0,20}[ぁ-んァ-ヶ一-龠「」].{0,20}/) || [x])[0])
+  expect(!bad.length && /[가-힣]/.test(c), bad.join(' / ')); return c.slice(0, 80)
+})
+await t('データの韓国語に抜けなし（日本語の文ごとに訳がある・UI の鍵がそろう）', async () => {
+  const r = await p.evaluate(() => { const bad = [], seen = new Set(); const walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (typeof o.ja === 'string' && typeof o.en === 'string' && /[ぁ-んァ-ヶ一-龠]/.test(o.ja) && !(o.ja in window.WSKO)) bad.push(o.ja); for (const k in o) walk(o[k]) }; walk(WS.T); for (const k in WS.D) if (k !== 'UI') walk(WS.D[k]); const ui = WS.D.UI, miss = Object.keys(ui.ja).filter(k => !(k in ui.ko)); return { bad, miss, kana: Object.values(window.WSKO).filter(v => /[ぁ-んァ-ヶ一-龠「」]/.test(v)) } })
+  expect(!r.bad.length && !r.miss.length && !r.kana.length, JSON.stringify(r))
+})
 await t('データの英語に日本語なし', async () => {
   const r = await p.evaluate(() => { const JP = /[ぁ-んァ-ヶ一-龠]/, bad = []; const walk = (o, path) => { if (!o || typeof o !== 'object') return; if (typeof o.en === 'string' && JP.test(o.en)) bad.push(path); for (const k in o) if (k !== 'ja') walk(o[k], path + '.' + k) }; walk(WS.T, 'T'); walk(WS.D.EVENTS, 'E'); const en = WS.D.UI.en; for (const k in en) { const v = en[k]; const s = typeof v === 'function' ? v('x', 1, 2, 3) : JSON.stringify(v); if (JP.test(s)) bad.push('UI.' + k) } return bad })
   expect(!r.length, r.join(',')); return true
@@ -284,9 +302,28 @@ for (const [w, h, name] of SIZES) {
   await walk(q, 'chromium-en', 'small', 'v-en')
   await q.close()
 }
+// 韓国語の全画面（一番狭い画面）
+{
+  const q = await open(browser, { locale: 'ko-KR', viewport: { width: 360, height: 640 } })
+  await t('韓国語の端末は韓国語で開く', async () => { const l = await q.evaluate(() => document.documentElement.lang); expect(l === 'ko', l) })
+  await walk(q, 'chromium-ko', 'small', 'v-ko')
+  await q.close()
+}
+await t('韓国語: ?lang=ko と韓国語の端末は韓国語で開く・言語ボタンで3つから選べる・外を押すと閉じる', async () => {
+  const c1 = await browser.newContext({ locale: 'ko-KR' }); await muteContext(c1); const a = await c1.newPage(); await a.goto(URL0); await a.waitForFunction(() => window.__wsReady)
+  const k1 = await a.evaluate(() => [document.documentElement.lang, document.querySelector('#bStart').textContent, document.querySelector('#bLang').textContent]); await c1.close()
+  const c2 = await browser.newContext({ locale: 'ja-JP' }); await muteContext(c2); const b = await c2.newPage(); await b.goto(URL0 + '?lang=ko'); await b.waitForFunction(() => window.__wsReady); await b.waitForFunction(() => window.__wsAll)
+  const k2 = await b.evaluate(() => document.documentElement.lang)
+  const seq = []; for (const l of ['ja', 'en', 'ko']) { await b.click('#bLang'); const open = await b.evaluate(() => !document.querySelector('#langMenu').hidden); await b.click(`#langMenu [data-l="${l}"]`); seq.push(await b.evaluate(() => document.documentElement.lang) + (open ? '' : '-menu-not-open')) }
+  await b.click('#bLang'); await b.click('#bStart'); const closed = await b.evaluate(() => [document.querySelector('#langMenu').hidden, !document.querySelector('#vTitle').hidden]); if (!closed[0] || !closed[1]) seq.push('outside-tap:' + closed)
+  await b.click('#bLang'); await b.waitForTimeout(100); await b.screenshot({ path: ROOT + '/shots/v-langmenu.png' })
+  await c2.close()
+  expect(k1[0] === 'ko' && /[가-힣]/.test(k1[1]) && k1[2] === '한국' && k2 === 'ko' && seq.join() === 'ja,en,ko', JSON.stringify({ k1, k2, seq })); return { k1, seq }
+})
 await browser.close()
 
 // WebKit（iPhone 相当）
+{ const q = await (async () => { const wb0 = await webkit.launch(); const q = await open(wb0, { locale: 'ko-KR', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); q.wb0 = wb0; return q })(); await walk(q, 'webkit-ko', 'phone', 'v-ko-webkit'); await q.wb0.close() }
 const wb = await webkit.launch()
 for (const [w, h, name] of SIZES) {
   const q = await open(wb, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
